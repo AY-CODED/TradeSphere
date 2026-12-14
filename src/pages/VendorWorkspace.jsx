@@ -16,6 +16,7 @@ import {
   ImagePlus,
   Landmark,
   LayoutDashboard,
+  Moon,
   Package,
   Pencil,
   Plus,
@@ -23,6 +24,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Sun,
   Tag,
   Trash2,
   UsersRound,
@@ -34,6 +36,7 @@ import { Link } from 'react-router-dom';
 import Logo from '../assets/images/Logo.png';
 import LogoutButton from '../components/auth/LogoutButton';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
 import {
   createProduct,
   createSellerOnboarding,
@@ -178,6 +181,7 @@ const VendorWorkspace = () => {
   const [connectingPayouts, setConnectingPayouts] = useState(false);
 
   const { user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const vendorId = user?.id;
   const workspaceLoading = Boolean(vendorId) && isLoading;
   const rawVendorName = user?.businessName || user?.fullName || user?.name || user?.email || 'Your business';
@@ -692,6 +696,19 @@ const VendorWorkspace = () => {
           </div>
           <span className="text-xs font-semibold text-slate-600 sm:hidden">{activeSection}</span>
           <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
+            <button
+              type="button"
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              aria-pressed={theme === 'dark'}
+              onClick={toggleTheme}
+              className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100"
+            >
+              {theme === 'light' ? (
+                <Moon aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Sun aria-hidden="true" className="h-4 w-4" />
+              )}
+            </button>
             <span className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 md:inline-flex">
               <span className="h-2 w-2 rounded-full bg-emerald-600" />
               Vendor service connected
