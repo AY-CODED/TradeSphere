@@ -302,7 +302,7 @@ const Account = () => {
                           type="tel"
                           value={formValues.phoneNumber}
                           onChange={(e) => setFormValues((prev) => ({ ...prev, phoneNumber: e.target.value }))}
-                          placeholder="+234 800 000 0000"
+                          placeholder="+1 (204) 555-0123"
                           className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-green-600"
                         />
                       </label>

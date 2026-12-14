@@ -1,5 +1,6 @@
 // src/components/layout/Footer.jsx
 import { Globe } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Logo from '../../assets/images/Logo.png';
 
 const Footer = () => {
@@ -17,19 +18,24 @@ const Footer = () => {
             />
           </div>
           <p className="text-[11px] md:text-xs text-gray-500 leading-relaxed font-medium">
-            Empowering the next generation of African trade through digital efficiency and trust-based logistics.
+            KuroMart — Thompson, Manitoba, Canada
+          </p>
+          <p className="mt-2 text-[11px] md:text-xs text-gray-500 leading-relaxed font-medium">
+            Questions? Call or text:{' '}
+            <a href="tel:+12049394323" className="font-semibold text-green-700 hover:underline">+1 (204) 939-4323</a>
           </p>
         </div>
 
         {/* Middle Section - Links */}
         <div className="flex flex-col items-center gap-4 w-full lg:w-auto">
           <div className="flex flex-wrap justify-center gap-x-4 md:gap-x-6 gap-y-3 text-[10px] sm:text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-            <a href="#" className="hover:text-emerald-600 transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-emerald-600 transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-emerald-600 transition-colors">Buyer Protection</a>
+            <Link to="/privacy" className="hover:text-emerald-600 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-emerald-600 transition-colors">Terms of Service</Link>
+            <Link to="/buyer-protection" className="hover:text-emerald-600 transition-colors">Buyer Protection</Link>
+            <Link to="/returns" className="hover:text-emerald-600 transition-colors">Returns</Link>
           </div>
           <div className="flex justify-center text-[10px] sm:text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-            <a href="#" className="hover:text-emerald-600 transition-colors">Contact Support</a>
+            <a href="mailto:support@kuromart.ca" className="hover:text-emerald-600 transition-colors">Contact Support</a>
           </div>
         </div>
 
@@ -37,7 +43,7 @@ const Footer = () => {
         <div className="flex flex-col sm:flex-row items-center gap-4 lg:gap-6 mt-2 lg:mt-0">
           <button className="flex items-center gap-1.5 px-4 py-1.5 border border-gray-300 rounded-full text-[11px] text-gray-600 hover:bg-gray-100 transition-colors bg-transparent">
             <Globe size={14} className="text-gray-500 shrink-0" />
-            <span className="font-medium">English (US)</span>
+            <span className="font-medium">English (Canada)</span>
           </button>
           <div className="text-[10px] text-gray-500 leading-tight text-center sm:text-left">
             <p>© {new Date().getFullYear()}</p>

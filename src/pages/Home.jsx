@@ -2,20 +2,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Search,
   ShoppingCart,
   ShieldCheck,
   Truck,
-  Clock,
   CheckCircle,
   ArrowRight,
   Shield,
-  Zap,
-  Laptop,
-  Briefcase,
-  Globe,
-  Flame,
   Package,
+  Camera,
+  DoorOpen,
+  MapPin,
+  Store,
+  Phone,
 } from 'lucide-react';
 import heroImage from '../assets/images/Hero.png';
 import ProductArt from '../components/ui/ProductArt';
@@ -24,7 +22,6 @@ import { useCart } from '../hooks/useCart';
 import { formatPrice } from '../utils/formatPrice';
 
 const Home = () => {
-  const [searchTerm, setSearchTerm] = useState('');
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const navigate = useNavigate();
@@ -58,12 +55,6 @@ const Home = () => {
     };
   }, []);
 
-  const handleSearch = (event) => {
-    event.preventDefault();
-    const term = searchTerm.trim();
-    navigate(term ? `/marketplace?q=${encodeURIComponent(term)}` : '/marketplace');
-  };
-
   return (
     <div className="min-h-screen bg-white font-sans text-gray-900">
       {/* Hero Section */}
@@ -79,55 +70,38 @@ const Home = () => {
 
         <div className="relative z-10 flex flex-col items-center px-4 w-full max-w-5xl">
           <div className="bg-orange-500 text-white text-[10px] md:text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full mb-6 flex items-center gap-2 text-center">
-            <Flame aria-hidden="true" className="h-3 w-3" /> AFRICA'S LARGEST B2B HUB
+            <MapPin aria-hidden="true" className="h-3 w-3" /> Thompson, Manitoba
           </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-white text-center leading-tight mb-8 md:mb-10">
-            Driving African Trade with<br className="hidden md:block" /> Efficiency and Reliability
+            Thompson&apos;s local marketplace.
           </h1>
 
-          <form
-            onSubmit={handleSearch}
-            className="w-full max-w-3xl bg-white p-2 rounded-2xl flex flex-col md:flex-row items-center shadow-xl mb-10 md:mb-12 gap-2 md:gap-0"
-          >
-            <div className="flex w-full md:w-auto flex-1 items-center px-2 md:px-0">
-              <Search className="text-gray-400 md:ml-4 mr-2 h-5 w-5 shrink-0" />
-              <input
-                type="text"
-                aria-label="Search the marketplace"
-                placeholder="What are you sourcing for today?"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full py-3 px-2 text-gray-700 focus:outline-none text-sm md:text-base"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full md:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-xl transition-colors"
-            >
-              Search Marketplace
-            </button>
-          </form>
-
-          <div className="flex flex-wrap justify-center gap-2 md:gap-4 w-full">
-            {[
-              { name: 'Electronics', category: 'Electronics', icon: Zap },
-              { name: 'Workwear', category: 'Workwear', icon: Briefcase },
-              { name: 'Home & Office', category: 'Home & Office', icon: Laptop },
-              { name: 'Industrial', category: 'Industrial Tools', icon: Zap },
-              { name: 'Global Sourcing', category: 'Logistics Supplies', icon: Globe },
-            ].map((cat) => (
-              <button
-                key={cat.name}
-                onClick={() => navigate(cat.category ? `/marketplace?category=${encodeURIComponent(cat.category)}` : '/marketplace')}
-                type="button"
-                className="flex items-center gap-1.5 md:gap-2 px-3 py-2 md:px-5 md:py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white rounded-md hover:bg-white/20 transition-all text-xs md:text-sm font-medium"
-              >
-                <cat.icon className="h-3 w-3 md:h-4 md:w-4 shrink-0" />
-                {cat.name}
-              </button>
-            ))}
+          <div className="mb-8 max-w-2xl text-center text-base leading-relaxed text-white md:text-lg">
+            <p>Buy from local sellers in Thompson, Manitoba.</p>
+            <p>See a photo of your exact item before delivery.</p>
+            <p>Open the box at your door before you accept it.</p>
           </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => navigate('/marketplace')}
+              className="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-xl transition-colors"
+            >
+              Shop local
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/signup')}
+              className="border border-white bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-8 rounded-xl transition-colors"
+            >
+              Sell on KuroMart
+            </button>
+          </div>
+          <p className="mt-5 text-center text-xs font-medium text-white/80 md:text-sm">
+            Local sellers. Local delivery. Buyer protection on every order.
+          </p>
         </div>
       </section>
 
@@ -136,10 +110,10 @@ const Home = () => {
         <div className="max-w-7xl mx-auto px-4 md:px-0">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x divide-gray-100 py-6 md:py-0">
             {[
-              { count: '15,000+', label: 'VERIFIED VENDORS', icon: CheckCircle },
-              { count: '1.2M+', label: 'SECURE DELIVERIES', icon: Truck },
-              { count: '100%', label: 'ESCROW PROTECTION', icon: ShieldCheck },
-              { count: '< 2 Hours', label: 'SUPPORT RESPONSE', icon: Clock },
+              { count: 'Now onboarding', label: 'THOMPSON SELLERS', icon: Store },
+              { count: 'Photo proof', label: 'ON EVERY ORDER', icon: Camera },
+              { count: 'Open the box', label: 'BEFORE YOU ACCEPT', icon: DoorOpen },
+              { count: 'Delivered locally', label: 'IN THOMPSON', icon: Truck },
             ].map((stat) => (
               <div key={stat.label} className="flex items-center md:justify-center gap-4 md:py-8 px-4">
                 <div className="h-12 w-12 rounded-full bg-green-50 flex items-center justify-center text-green-600 shrink-0">
@@ -252,26 +226,26 @@ const Home = () => {
             </div>
 
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 leading-[1.1] mb-4 md:mb-6">
-              Secure Transactions,<br />Guaranteed Delivery.
+              How KuroMart protects you
             </h2>
 
             <p className="text-gray-600 text-base md:text-lg mb-8 md:mb-10 max-w-lg leading-relaxed">
-              We've built a multi-layered ecosystem to ensure every trade on KuroMart is backed by trust. From escrow payments to verified logistics partners.
+              Clear photo proof, a check at your door, and payment only after you accept.
             </p>
 
             <div className="space-y-4 w-full max-w-lg mb-8 md:mb-10">
               {[
                 {
-                  title: 'Escrow Payment System',
-                  desc: 'Your funds are only released to vendors once you confirm receipt of goods.',
+                  title: 'Photo proof first',
+                  desc: 'Before we collect your order, the seller sends a photo of your exact item. No photo, no pickup.',
                 },
                 {
-                  title: 'Verified Vendor Network',
-                  desc: 'Every seller goes through a rigorous KYC process and operational audit.',
+                  title: 'Open the box before you accept',
+                  desc: 'We deliver to your door. Open the box. Check the item. Accept it only if it is right.',
                 },
                 {
-                  title: 'Seamless Logistics Integration',
-                  desc: 'Track your cargo in real-time through our integrated courier network.',
+                  title: 'Seller paid only on acceptance',
+                  desc: 'If you refuse the item at the door, the seller is not paid for that order. That is our buyer protection.',
                 },
               ].map((feature) => (
                 <div
@@ -291,41 +265,76 @@ const Home = () => {
 
             <button
               type="button"
+              onClick={() => navigate('/buyer-protection')}
               className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold py-3 md:py-4 px-6 md:px-8 rounded-lg flex items-center justify-center gap-2 transition-colors"
             >
-              Learn About Protection <ArrowRight size={18} />
+              Learn about protection <ArrowRight size={18} />
             </button>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
+      {/* Why shop local */}
       <section className="py-12 md:py-20 px-4 md:px-6">
-        <div className="max-w-7xl mx-auto bg-green-700 rounded-3xl p-8 lg:p-16 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-10">
-          <div className="max-w-2xl text-center lg:text-left">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight mb-4">
-              Ready to scale your<br className="hidden sm:block" /> industrial sourcing or supply?
-            </h2>
-            <p className="text-green-100 text-sm md:text-lg">
-              Join thousands of African businesses streamlining their trade operations with the KuroMart ecosystem.
-            </p>
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl font-bold text-gray-900 text-center">Why shop on KuroMart?</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {[
+              'Real local sellers, not strangers far away.',
+              'I deliver orders myself here in Thompson.',
+              'You see your exact item before it leaves the seller.',
+              'No paying for something you have not checked.',
+            ].map((item) => (
+              <div key={item} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-5">
+                <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
+                <p className="font-medium text-slate-700">{item}</p>
+              </div>
+            ))}
           </div>
+        </div>
+      </section>
 
-          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate('/marketplace')}
-              className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 md:py-4 px-6 md:px-8 rounded-lg transition-colors whitespace-nowrap text-sm md:text-base"
-            >
-              Explore Marketplace
-            </button>
-            <a
-              href="mailto:sales@kuromart.africa"
-              className="w-full sm:w-auto bg-transparent border border-white hover:bg-white/10 text-white font-bold py-3 md:py-4 px-6 md:px-8 rounded-lg transition-colors whitespace-nowrap text-sm md:text-base text-center"
-            >
-              Talk to Sales
-            </a>
+      {/* Sellers */}
+      <section className="py-12 md:py-20 px-4 md:px-6 bg-green-700">
+        <div className="max-w-5xl mx-auto text-center text-white">
+          <h2 className="text-3xl sm:text-4xl font-bold">Sell on KuroMart</h2>
+          <p className="mt-4 text-lg text-green-100">Reach more customers in Thompson. I handle payment and delivery.</p>
+          <div className="mx-auto mt-8 grid max-w-3xl gap-3 text-left sm:grid-cols-2">
+            {[
+              'No joining fee.',
+              '0% commission for your first month.',
+              'After that, 10% only when you sell. No sale, no fee.',
+              'Joining takes about 15 minutes.',
+            ].map((item) => (
+              <div key={item} className="rounded-xl bg-white/10 px-5 py-4 font-medium">{item}</div>
+            ))}
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('/signup')}
+            className="mt-8 bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-lg"
+          >
+            Start selling
+          </button>
+        </div>
+      </section>
+
+      {/* About */}
+      <section className="py-12 md:py-20 px-4 md:px-6">
+        <div className="max-w-3xl mx-auto text-center">
+          <h2 className="text-3xl font-bold text-gray-900">About KuroMart</h2>
+          <p className="mt-6 text-base leading-relaxed text-slate-600">
+            I&apos;m Ayomipo. I run KuroMart here in Thompson.
+          </p>
+          <p className="mt-3 text-base leading-relaxed text-slate-600">
+            I started KuroMart because buying online should not feel like a gamble.
+          </p>
+          <p className="mt-3 text-base leading-relaxed text-slate-600">
+            So we do it differently: photo proof before delivery, open-box inspection at your door, and the seller is paid only when you accept your order.
+          </p>
+          <a href="tel:+12049394323" className="mt-6 inline-flex items-center gap-2 font-bold text-green-700 hover:underline">
+            <Phone className="h-4 w-4" /> Call or text +1 (204) 939-4323
+          </a>
         </div>
       </section>
     </div>

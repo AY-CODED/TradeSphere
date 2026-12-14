@@ -134,7 +134,7 @@ const SignUp = () => {
           onChange={updateValue('phoneNumber')}
           autoComplete="tel"
           inputMode="tel"
-          placeholder="+234 800 000 0000"
+          placeholder="+1 (204) 555-0123"
           error={errors.phoneNumber}
         />
         <AuthField

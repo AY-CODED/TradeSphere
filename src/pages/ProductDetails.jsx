@@ -39,7 +39,7 @@ const ProductDetails = () => {
           ...data,
           vendor: data.vendorName || data.vendor || 'KuroMart Vendor',
           category: data.category || 'General',
-          location: data.location || 'Lagos, Nigeria',
+          location: data.location || 'Thompson, Manitoba',
           price: Number(data.price || 0),
           stock: Number(data.stock ?? 0),
         });
@@ -173,7 +173,7 @@ const ProductDetails = () => {
                 {product.description || 'Verified product listed by a registered KuroMart supplier.'}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {['Business grade', 'Quality checked', 'Escrow protected'].map((item) => (
+                {['Local seller', 'Quality checked', 'Buyer protected'].map((item) => (
                   <span key={item} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
                     {item}
                   </span>
@@ -240,7 +240,7 @@ const ProductDetails = () => {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-green-900">Buyer protection</p>
-                  <p className="text-xs text-slate-600">Funds stay in escrow until delivery is confirmed.</p>
+                  <p className="text-xs text-slate-600">The seller is paid only after you accept the item at your door.</p>
                 </div>
               </div>
               <div className="mt-4 grid gap-2 border-t border-green-200 pt-3 text-xs text-slate-600 sm:grid-cols-2">

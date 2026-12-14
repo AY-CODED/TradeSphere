@@ -1,7 +1,7 @@
 const formatPrice = (amount) =>
-  new Intl.NumberFormat('en-NG', {
+  new Intl.NumberFormat('en-CA', {
     style: 'currency',
-    currency: 'NGN',
+    currency: 'CAD',
   }).format(amount);
 
 export { formatPrice };

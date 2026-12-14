@@ -145,7 +145,7 @@ export const getVendorPayments = (vendorId) => request(`/payments/vendor/${vendo
 
 export const getPaymentByOrder = (orderId) => request(`/payments/order/${orderId}`);
 
-export const releaseOrderEscrow = (orderId) => request(`/payments/order/${orderId}/release`, {
+export const releaseOrderPayment = (orderId) => request(`/payments/order/${orderId}/release`, {
   method: 'POST',
 });
 

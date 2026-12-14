@@ -58,37 +58,22 @@ const PRODUCT_CATEGORIES = [
   'Health & Beauty',
   'Home, Kitchen & Appliances',
   'Groceries & Agriculture',
-  'Industrial & B2B Equipment',
+  'Industrial Equipment',
   'Automotive & Mobility',
   'Sports, Fitness & Gaming',
   'Books, Media & Stationery',
   'Other / General',
 ];
 
-const NIGERIAN_BANKS = [
-  { name: 'Access Bank', code: '044' },
-  { name: 'Citibank Nigeria', code: '023' },
-  { name: 'Ecobank Nigeria', code: '050' },
-  { name: 'Fidelity Bank', code: '070' },
-  { name: 'First Bank of Nigeria', code: '011' },
-  { name: 'First City Monument Bank (FCMB)', code: '214' },
-  { name: 'Globus Bank', code: '00103' },
-  { name: 'Guaranty Trust Bank (GTBank)', code: '058' },
-  { name: 'Keystone Bank', code: '082' },
-  { name: 'Kuda Bank', code: '50211' },
-  { name: 'Moniepoint MFB', code: '50515' },
-  { name: 'OPay Digital Services (Paycom)', code: '999992' },
-  { name: 'PalmPay', code: '999991' },
-  { name: 'Polaris Bank', code: '076' },
-  { name: 'Providus Bank', code: '101' },
-  { name: 'Stanbic IBTC Bank', code: '221' },
-  { name: 'Standard Chartered Bank', code: '068' },
-  { name: 'Sterling Bank', code: '232' },
-  { name: 'Union Bank of Nigeria', code: '032' },
-  { name: 'United Bank for Africa (UBA)', code: '033' },
-  { name: 'Unity Bank', code: '215' },
-  { name: 'Wema Bank', code: '035' },
-  { name: 'Zenith Bank', code: '057' },
+const CANADIAN_BANKS = [
+  { name: 'Royal Bank of Canada', code: '003' },
+  { name: 'Toronto-Dominion Bank', code: '004' },
+  { name: 'Bank of Montreal', code: '001' },
+  { name: 'Canadian Imperial Bank of Commerce', code: '010' },
+  { name: 'Scotiabank', code: '002' },
+  { name: 'National Bank of Canada', code: '006' },
+  { name: 'Desjardins', code: '815' },
+  { name: 'ATB Financial', code: '219' },
 ];
 
 const navigation = [
@@ -98,7 +83,7 @@ const navigation = [
   { label: 'Inventory', icon: Boxes, description: 'Keep stock up to date' },
   { label: 'Analytics', icon: BarChart3, description: 'Understand your performance' },
   { label: 'Customers', icon: UsersRound, description: 'Build buyer relationships' },
-  { label: 'Payouts', icon: Wallet, description: 'Review your payment and escrow activity' },
+  { label: 'Payouts', icon: Wallet, description: 'Review your payment activity' },
   { label: 'Activity', icon: History, description: 'Review actions recorded in this workspace session' },
   { label: 'Settings', icon: Settings2, description: 'Manage business preferences' },
 ];
@@ -132,7 +117,7 @@ const sectionEmptyStates = {
   Payouts: {
     icon: Wallet,
     title: 'Payout activity will appear here',
-    description: 'Escrow holds and released payouts appear here as buyers purchase your products.',
+    description: 'Held and released payouts appear here as buyers purchase your products.',
   },
   Activity: {
     icon: History,
@@ -306,7 +291,7 @@ const VendorWorkspace = () => {
     }, 0);
   }, [orders, vendorId]);
 
-  const escrowBalance = useMemo(
+  const heldBalance = useMemo(
     () =>
       payments
         .filter((p) => p.status === 'ESCROW_HELD')
@@ -344,7 +329,7 @@ const VendorWorkspace = () => {
     {
       label: 'Gross sales',
       icon: Wallet,
-      value: formatPrice ? formatPrice(grossSales) : `₦${grossSales.toFixed(2)}`,
+      value: formatPrice(grossSales),
       subtext: `${orders.length} total order(s)`,
     },
     {
@@ -360,10 +345,10 @@ const VendorWorkspace = () => {
       subtext: `${totalUnitsInStock} total unit(s) in stock`,
     },
     {
-      label: 'Escrow balance',
+      label: 'Held balance',
       icon: ShieldCheck,
-      value: formatPrice ? formatPrice(escrowBalance) : `₦${escrowBalance.toFixed(2)}`,
-      subtext: `Net Available (85%): ${formatPrice ? formatPrice(vendorNetAvailable) : `₦${vendorNetAvailable.toFixed(2)}`}`,
+      value: formatPrice(heldBalance),
+      subtext: `Net Available (85%): ${formatPrice(vendorNetAvailable)}`,
     },
   ];
 
@@ -652,8 +637,8 @@ const VendorWorkspace = () => {
     setWithdrawError('');
     setBankDropdownOpen(false);
     setWithdrawForm({
-      bankCode: NIGERIAN_BANKS[7].code, // Default GTBank (058)
-      bankName: NIGERIAN_BANKS[7].name,
+      bankCode: CANADIAN_BANKS[0].code,
+      bankName: CANADIAN_BANKS[0].name,
       accountNumber: '',
       accountName: '',
     });
@@ -739,13 +724,13 @@ const VendorWorkspace = () => {
       );
       setProductSuccess(
         result?.message ||
-          `85% net payout (${formatPrice ? formatPrice(vendorNetAvailable) : `₦${vendorNetAvailable.toFixed(2)}`}) processed to ${withdrawForm.bankName}.`
+          `85% net payout (${formatPrice(vendorNetAvailable)}) processed to ${withdrawForm.bankName}.`
       );
       setVendorActivity((current) => [
         {
           id: `WITHDRAW-${Date.now()}`,
           action: 'Withdrew released payouts (85% Net)',
-          detail: `Transferred ${formatPrice ? formatPrice(vendorNetAvailable) : `₦${vendorNetAvailable.toFixed(2)}`} to ${withdrawForm.bankName} (${withdrawForm.accountNumber}). 15% platform fee retained.`,
+          detail: `Transferred ${formatPrice(vendorNetAvailable)} to ${withdrawForm.bankName} (${withdrawForm.accountNumber}). 15% platform fee retained.`,
           time: new Date().toLocaleString(),
         },
         ...current,
@@ -1029,7 +1014,7 @@ const VendorWorkspace = () => {
                           <div className="flex items-center gap-3">
                             <div className="text-right">
                               <p className="text-sm font-bold text-emerald-800">
-                                {formatPrice ? formatPrice(Number(product.price || 0)) : `₦${Number(product.price || 0).toFixed(2)}`}
+                                {formatPrice(Number(product.price || 0))}
                               </p>
                               <p className="mt-0.5 text-xs text-slate-500">{product.stock ?? 0} in stock</p>
                             </div>
@@ -1092,7 +1077,7 @@ const VendorWorkspace = () => {
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-700 text-white">
                         <Check aria-hidden="true" className="h-4 w-4" />
                       </span>
-                      <span className="text-sm font-semibold text-emerald-950">Escrow & Cloudinary active</span>
+                      <span className="text-sm font-semibold text-emerald-950">Payment and photo proof active</span>
                       <span className="ml-auto rounded-full bg-white px-2 py-1 text-[10px] font-bold text-emerald-800">Active</span>
                     </div>
                   </div>
@@ -1151,7 +1136,7 @@ const VendorWorkspace = () => {
                         </td>
                         <td className="py-4 px-4 text-slate-500">{product.sku || '—'}</td>
                         <td className="py-4 px-4 font-semibold text-slate-900">
-                          {formatPrice ? formatPrice(Number(product.price || 0)) : `₦${Number(product.price || 0).toFixed(2)}`}
+                          {formatPrice(Number(product.price || 0))}
                         </td>
                         <td className="py-4 px-4">
                           <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${
@@ -1195,10 +1180,10 @@ const VendorWorkspace = () => {
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Available to Withdraw (85% Net)</p>
                   </div>
                   <p className="mt-2 text-3xl font-bold text-emerald-700">
-                    {formatPrice ? formatPrice(vendorNetAvailable) : `₦${vendorNetAvailable.toFixed(2)}`}
+                    {formatPrice(vendorNetAvailable)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Gross Released: {formatPrice ? formatPrice(releasedBalance) : `₦${releasedBalance.toFixed(2)}`} (15% platform fee applied)
+                    Gross Released: {formatPrice(releasedBalance)} (15% platform fee applied)
                   </p>
                   <button
                     type="button"
@@ -1211,23 +1196,23 @@ const VendorWorkspace = () => {
                   </button>
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending in Escrow</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending payment</p>
                   <p className="mt-2 text-3xl font-bold text-amber-600">
-                    {formatPrice ? formatPrice(escrowBalance) : `₦${escrowBalance.toFixed(2)}`}
+                    {formatPrice(heldBalance)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">Protected until buyer approves packing proof</p>
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-white p-5">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Withdrawn (85% Net)</p>
                   <p className="mt-2 text-3xl font-bold text-slate-900">
-                    {formatPrice ? formatPrice(withdrawnNetBalance) : `₦${withdrawnNetBalance.toFixed(2)}`}
+                    {formatPrice(withdrawnNetBalance)}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">Successfully paid out to your bank account</p>
                 </article>
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-                <h2 className="text-base font-bold text-slate-900">Escrow & Payment Ledger</h2>
+                <h2 className="text-base font-bold text-slate-900">Payment Ledger</h2>
                 <div className="mt-4 divide-y divide-slate-100">
                   {payments.map((payment) => {
                     const gross = Number(payment.amount || 0);
@@ -1255,10 +1240,10 @@ const VendorWorkspace = () => {
                           </span>
                           <div className="text-right">
                             <p className="font-bold text-slate-900">
-                              {formatPrice ? formatPrice(gross) : `₦${gross.toFixed(2)}`}
+                              {formatPrice(gross)}
                             </p>
                             <p className="text-[11px] font-medium text-emerald-700">
-                              Net (85%): {formatPrice ? formatPrice(netVendor) : `₦${netVendor.toFixed(2)}`}
+                              Net (85%): {formatPrice(netVendor)}
                             </p>
                           </div>
                         </div>
@@ -1308,7 +1293,7 @@ const VendorWorkspace = () => {
                           {order.status || 'PAID'}
                         </span>
                         <p className="font-bold text-slate-900">
-                          {formatPrice ? formatPrice(Number(order.totalAmount || 0)) : `₦${Number(order.totalAmount || 0).toFixed(2)}`}
+                          {formatPrice(Number(order.totalAmount || 0))}
                         </p>
                       </div>
                     </div>
@@ -1611,7 +1596,7 @@ const VendorWorkspace = () => {
           <section role="dialog" aria-modal="true" aria-labelledby="packing-modal-title" className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Escrow Packing Proof</p>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Order Packing Proof</p>
                 <h2 id="packing-modal-title" className="mt-1 text-xl font-bold text-slate-900">
                   Upload Order Packing Video
                 </h2>
@@ -1710,7 +1695,7 @@ const VendorWorkspace = () => {
                   Withdraw Released Funds
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Transfer your 85% net share directly to your Nigerian bank account via Paystack.
+                  Transfer your 85% net share directly to your Canadian bank account.
                 </p>
               </div>
               <button
@@ -1727,25 +1712,25 @@ const VendorWorkspace = () => {
               <div className="flex justify-between text-slate-600">
                 <span>Gross Released Balance (100%):</span>
                 <span className="font-semibold text-slate-800">
-                  {formatPrice ? formatPrice(releasedBalance) : `₦${releasedBalance.toFixed(2)}`}
+                  {formatPrice(releasedBalance)}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Platform Fee (15%):</span>
                 <span className="font-semibold text-rose-600">
-                  -{formatPrice ? formatPrice(platformFeeOnAvailable) : `₦${platformFeeOnAvailable.toFixed(2)}`}
+                  -{formatPrice(platformFeeOnAvailable)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-emerald-200 pt-1.5 text-sm font-bold text-emerald-900">
                 <span>Net Payout to Bank (85%):</span>
-                <span>{formatPrice ? formatPrice(vendorNetAvailable) : `₦${vendorNetAvailable.toFixed(2)}`}</span>
+                <span>{formatPrice(vendorNetAvailable)}</span>
               </div>
             </div>
 
             <form onSubmit={handleWithdrawSubmit} className="mt-5 space-y-4">
               {/* Custom-Designed Bank Dropdown */}
               <div ref={bankDropdownRef} className="relative">
-                <span className="block text-sm font-semibold text-slate-700">Select Nigerian Bank</span>
+                <span className="block text-sm font-semibold text-slate-700">Select Canadian Bank</span>
                 <button
                   type="button"
                   aria-haspopup="listbox"
@@ -1775,7 +1760,7 @@ const VendorWorkspace = () => {
                     role="listbox"
                     className="absolute left-0 right-0 z-50 mt-2 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-900/5"
                   >
-                    {NIGERIAN_BANKS.map((bank) => {
+                    {CANADIAN_BANKS.map((bank) => {
                       const isSelected = withdrawForm.bankCode === bank.code;
                       return (
                         <button
@@ -1817,7 +1802,7 @@ const VendorWorkspace = () => {
                   required
                   readOnly
                   value={withdrawForm.accountName}
-                  placeholder="Auto-filled via Paystack NUBAN lookup"
+                  placeholder="Enter your bank account number"
                   className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-900 outline-none"
                 />
               </label>
@@ -1843,7 +1828,7 @@ const VendorWorkspace = () => {
                 >
                   {isWithdrawing
                     ? 'Processing payout…'
-                    : `Withdraw ${formatPrice ? formatPrice(vendorNetAvailable) : `₦${vendorNetAvailable.toFixed(2)}`}`}
+                    : `Withdraw ${formatPrice(vendorNetAvailable)}`}
                 </button>
               </div>
             </form>

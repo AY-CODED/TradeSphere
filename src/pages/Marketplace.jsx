@@ -38,7 +38,7 @@ const Marketplace = () => {
             ...item,
             vendor: item.vendorName || item.vendor || 'KuroMart Vendor',
             category: item.category || 'General',
-            location: item.location || 'Lagos, Nigeria',
+            location: item.location || 'Thompson, Manitoba',
             price: Number(item.price || 0),
           }));
         setProducts(available);

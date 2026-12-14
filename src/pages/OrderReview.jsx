@@ -87,7 +87,7 @@ const OrderReview = () => {
         amount: order?.totalAmount || 0,
         priority: 'High',
       });
-      setStatus('Your packing concern was recorded as an active dispute. Your payment remains protected in escrow.');
+      setStatus('Your packing concern was recorded as an active dispute. Buyer protection remains in place.');
       setReporting(false);
       setIssue('');
     } catch (error) {
@@ -199,7 +199,7 @@ const OrderReview = () => {
               <div>
                 <h2 className="font-bold text-teal-900">Proof-to-door integrity policy</h2>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                  If the item delivered does not match the verified packing proof, your escrow payment remains protected while we investigate.
+                  If the item delivered does not match the verified packing proof, buyer protection remains in place while we investigate.
                 </p>
               </div>
             </div>

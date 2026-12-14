@@ -33,10 +33,10 @@ const fieldsByStep = [
     { name: 'firstName', label: 'First Name', placeholder: 'e.g. Samuel' },
     { name: 'lastName', label: 'Last Name', placeholder: 'e.g. Kojo' },
     { name: 'email', label: 'Work Email', placeholder: 'Enter your email address', type: 'email' },
-    { name: 'phone', label: 'Phone Number', placeholder: '24 123 4567', prefix: '+234' },
+    { name: 'phone', label: 'Phone Number', placeholder: '(204) 555-0123', prefix: '+1' },
     { name: 'address', label: 'Full Address', placeholder: 'Apartment, street name, area', wide: true },
-    { name: 'city', label: 'City', placeholder: 'e.g. Lagos' },
-    { name: 'region', label: 'Region / State', placeholder: 'Lagos State' },
+    { name: 'city', label: 'City', placeholder: 'e.g. Thompson' },
+    { name: 'region', label: 'Province', placeholder: 'Manitoba' },
   ],
   [
     { name: 'businessName', label: 'Registered business name', placeholder: 'Your company name', wide: true },
@@ -49,7 +49,7 @@ const fieldsByStep = [
   [
     { name: 'identityType', label: 'Identity document type', placeholder: 'e.g. Passport or NIN' },
     { name: 'identityNumber', label: 'Document number', placeholder: 'Enter document number' },
-    { name: 'identityCountry', label: 'Issuing country', placeholder: 'e.g. Nigeria' },
+    { name: 'identityCountry', label: 'Issuing country', placeholder: 'e.g. Canada' },
     { name: 'identityExpiry', label: 'Expiry date', type: 'date' },
   ],
   [
@@ -57,7 +57,7 @@ const fieldsByStep = [
     { name: 'bankName', label: 'Bank name', placeholder: 'Enter bank name' },
     { name: 'accountNumber', label: 'Account number', placeholder: 'Enter account number' },
     { name: 'branch', label: 'Branch / routing code', placeholder: 'Enter branch code' },
-    { name: 'bankCountry', label: 'Bank country', placeholder: 'e.g. Nigeria' },
+    { name: 'bankCountry', label: 'Bank country', placeholder: 'e.g. Canada' },
   ],
 ];
 

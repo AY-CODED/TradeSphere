@@ -111,6 +111,7 @@ body {
   [data-theme='dark'] .bg-\[\#f3f6fb\],
   [data-theme='dark'] .bg-\[\#f6f8fc\],
   [data-theme='dark'] .bg-\[\#f8fafd\],
+  [data-theme='dark'] .bg-\[\#f5f3ff\],
   [data-theme='dark'] .bg-\[\#f5f7f6\]
 ) {
   background-color: var(--theme-surface-muted);

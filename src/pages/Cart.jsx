@@ -48,7 +48,7 @@ const Cart = () => {
             </div>
             <h2 className="mt-5 text-xl font-bold text-slate-900">Your cart is waiting for good finds</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
-              Browse verified African suppliers and add products to start a secure order.
+              Browse local Thompson sellers and add products to start an order.
             </p>
             <Link to="/marketplace" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-green-700 px-5 py-3 text-sm font-bold text-white hover:bg-green-800">
               Explore marketplace <ArrowRight className="h-4 w-4" />
@@ -68,7 +68,7 @@ const Cart = () => {
                         </span>
                         <div>
                           <p className="font-bold uppercase tracking-wide text-slate-800">{vendor}</p>
-                          <p className="text-[10px] font-semibold uppercase text-slate-500">Verified supplier · Ships from Africa</p>
+                          <p className="text-[10px] font-semibold uppercase text-slate-500">Local seller · Delivered in Thompson</p>
                         </div>
                       </div>
                       <span className="rounded-full border border-green-200 bg-white px-3 py-1 text-xs font-semibold text-green-800">
@@ -89,7 +89,7 @@ const Cart = () => {
                               {item.category || 'General'} · {item.stock ? `${item.stock} available` : 'In stock'}
                             </p>
                             <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-teal-700">
-                              <ShieldCheck className="h-3.5 w-3.5" /> Escrow protected
+                              <ShieldCheck className="h-3.5 w-3.5" /> Buyer protected
                             </p>
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                               <div className="flex items-center rounded-lg border border-slate-200">
@@ -171,10 +171,10 @@ const Cart = () => {
                 Proceed to checkout <ArrowRight className="h-4 w-4" />
               </Link>
               <div className="mt-4 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                <ShieldCheck className="h-4 w-4 text-green-700" /> Secure payment protected by escrow
+                <ShieldCheck className="h-4 w-4 text-green-700" /> Buyer protection on every order
               </div>
               <div className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-green-800">KuroMart escrow</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-green-800">Photo proof and open-box check</p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
                   Your payment is held securely and only released after you confirm receipt.
                 </p>

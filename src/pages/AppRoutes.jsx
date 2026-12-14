@@ -17,6 +17,7 @@ import SignIn from "./SignIn";
 import SignUp from "./SignUp";
 import VendorWorkspace from "./VendorWorkspace";
 import AdminDashboard from "./AdminDashboard";
+import LegalPage from "./Legal";
 import { useAuth } from "../hooks/useAuth";
 
 const AppRoutes = () => {
@@ -52,6 +53,10 @@ const AppRoutes = () => {
         <Route path="marketplace" element={<Marketplace />} />
         <Route path="products/:productId" element={<ProductDetails />} />
         <Route path="cart" element={<Cart />} />
+        <Route path="privacy" element={<LegalPage page="privacy" />} />
+        <Route path="terms" element={<LegalPage page="terms" />} />
+        <Route path="buyer-protection" element={<LegalPage page="buyerProtection" />} />
+        <Route path="returns" element={<LegalPage page="returns" />} />
         <Route element={<RequireAuth />}>
           <Route path="checkout" element={<Checkout />} />
           <Route path="payment-success" element={<PaymentSuccess />} />

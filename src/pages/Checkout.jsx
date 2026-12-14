@@ -37,13 +37,13 @@ const addresses = [
   {
     id: 'home',
     label: 'Home',
-    address: '12 Mushin Road, Isolo, Lagos, Lagos State',
+    address: '15 Selkirk Avenue, Thompson, Manitoba',
     icon: Home,
   },
   {
     id: 'office',
     label: 'Office',
-    address: 'Plot 45, Victoria Island, Ahmadu Bello Way, Lagos',
+    address: '88 Mystery Lake Road, Thompson, Manitoba',
     icon: Building2,
   },
 ];
