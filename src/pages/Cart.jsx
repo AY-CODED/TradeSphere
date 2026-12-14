@@ -176,7 +176,7 @@ const Cart = () => {
               <div className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-green-800">Photo proof and open-box check</p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Your payment is held securely and only released after you confirm receipt.
+                  The seller sends an exact-item photo before collection. Open the box at the door before you accept. Seller paid only on acceptance.
                 </p>
               </div>
             </aside>

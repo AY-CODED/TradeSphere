@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { formatPrice } from '../utils/formatPrice';
+import { createCheckoutSession } from '../api/auth';
 import { useCart } from '../hooks/useCart';
 import { useAuth } from '../hooks/useAuth';
 
@@ -54,12 +55,6 @@ const paymentOptions = [
     title: 'Debit or credit card',
     detail: 'Visa, Mastercard and supported cards',
     icon: CreditCard,
-  },
-  {
-    id: 'bank',
-    title: 'Bank transfer',
-    detail: 'Pay securely through Paystack',
-    icon: Building2,
   },
 ];
 
@@ -135,8 +130,7 @@ const Checkout = () => {
     setSubmitting(true);
 
     try {
-      const pendingOrderPayload = {
-        buyerId: user?.id,
+      const orderPayload = {
         buyerName: accountName,
         shippingAddress: selectedAddress.address,
         deliveryMethod: delivery,
@@ -148,57 +142,11 @@ const Checkout = () => {
         })),
       };
 
-      // Save the pending order for the payment-success flow.
-      sessionStorage.setItem(
-        'pendingOrder',
-        JSON.stringify(pendingOrderPayload)
-      );
-
-      const apiUrl = (
-        import.meta.env.VITE_API_URL || 'http://localhost:8080'
-      ).replace(/\/+$/, '');
-
-      const response = await fetch(
-        `${apiUrl}/api/v1/payments/initialize`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            email: user.email,
-            amount: total,
-            callbackUrl: `${window.location.origin}/payment-success`,
-          }),
-        }
-      );
-
-      let data;
-
-      try {
-        data = await response.json();
-      } catch {
-        throw new Error('The payment server returned an invalid response.');
+      const session = await createCheckoutSession(orderPayload);
+      if (!session?.url || !session.url.startsWith('https://')) {
+        throw new Error('Stripe did not return a valid Checkout URL.');
       }
-
-      if (!response.ok || !data?.status) {
-        throw new Error(
-          data?.message || 'Unable to initialize Paystack payment.'
-        );
-      }
-
-      const authorizationUrl = data?.data?.authorization_url;
-
-      if (
-        typeof authorizationUrl !== 'string' ||
-        !authorizationUrl.startsWith('https://')
-      ) {
-        throw new Error('The payment server returned an invalid payment URL.');
-      }
-
-      // Only redirect to a secure payment URL.
-      window.location.assign(authorizationUrl);
+      window.location.assign(session.url);
     } catch (error) {
       setErrorMsg(
         error instanceof Error
@@ -686,12 +634,12 @@ const Checkout = () => {
                 {submitting ? (
                   <>
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    Redirecting to Paystack...
+                    Redirecting to Stripe...
                   </>
                 ) : (
                   <>
                     <LockKeyhole size={17} />
-                    Pay with Paystack
+                    Pay securely with Stripe
                   </>
                 )}
               </button>
@@ -709,9 +657,12 @@ const Checkout = () => {
                 </div>
 
                 <p className="mt-2 text-xs leading-5 text-slate-600">
-                  Your payment is processed through Paystack. Payment
-                  verification and order confirmation should be completed by
-                  your backend before an order is marked as paid.
+                  Stripe Checkout opens in a full-page redirect. We confirm
+                  payment from Stripe webhooks before the order is marked paid.
+                </p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">
+                  The seller sends an exact-item photo before collection.
+                  Open the box at the door before you accept. Seller paid only on acceptance.
                 </p>
               </div>
 

@@ -12,6 +12,8 @@ import Marketplace from "./Marketplace";
 import OrderConfirmation from "./OrderConfirmation";
 import OrderReview from "./OrderReview";
 import PaymentSuccess from "./PaymentSuccess";
+import PaymentCancelled from "./PaymentCancelled";
+import DeliveryDashboard from "./DeliveryDashboard";
 import ProductDetails from "./ProductDetails";
 import SignIn from "./SignIn";
 import SignUp from "./SignUp";
@@ -44,8 +46,11 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/signin" element={<RedirectAuthenticated><SignIn /></RedirectAuthenticated>} />
       <Route path="/signup" element={<RedirectAuthenticated><SignUp /></RedirectAuthenticated>} />
-      <Route element={<RequireAuth />}>
+      <Route element={<RequireAuth requiredRole="VENDOR" />}>
         <Route path="/vendor-workspace" element={<VendorWorkspace />} />
+      </Route>
+      <Route element={<RequireAuth requiredRole="ADMIN" />}>
+        <Route path="/admin/delivery" element={<DeliveryDashboard />} />
         <Route path="/admin/*" element={<AdminDashboard />} />
       </Route>
       <Route path="/" element={<PageLayout />}>
@@ -60,6 +65,7 @@ const AppRoutes = () => {
         <Route element={<RequireAuth />}>
           <Route path="checkout" element={<Checkout />} />
           <Route path="payment-success" element={<PaymentSuccess />} />
+          <Route path="payment-cancelled" element={<PaymentCancelled />} />
           <Route path="orders/confirmation" element={<OrderConfirmation />} />
           <Route path="orders/review" element={<OrderReview />} />
           <Route path="account/verification" element={<BusinessVerification />} />

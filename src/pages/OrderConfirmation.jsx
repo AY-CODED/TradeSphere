@@ -99,15 +99,15 @@ const OrderConfirmation = () => {
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-slate-900">Logistics status</h2>
                 <span className="inline-flex items-center gap-1 rounded-full border border-green-200 px-3 py-1 text-xs font-semibold text-green-800">
-                  <Clock3 className="h-3.5 w-3.5" /> Status: {order.status || 'PAID'}
+                  <Clock3 className="h-3.5 w-3.5" /> Status: {order.status || 'PENDING_PAYMENT'}
                 </span>
               </div>
               <ol className="space-y-5">
                 {[
                   { title: 'Order placed', detail: `Order confirmed · ${orderDate}`, icon: CheckCircle, complete: true },
-                  { title: 'Payment verified', detail: `Payment secured via ${order.paymentMethod === 'bank' ? 'bank transfer' : 'card'}`, icon: ShieldCheck, complete: true },
-                  { title: 'Vendor confirmation', detail: 'Your suppliers are preparing the items.', icon: PackageCheck, complete: Boolean(order.packingApproved) },
-                  { title: 'Out for delivery', detail: 'Tracking details appear once packing is approved.', icon: Truck, complete: order.status === 'SHIPPED' },
+                  { title: 'Payment verified', detail: 'Payment confirmed by Stripe.', icon: ShieldCheck, complete: true },
+                  { title: 'Exact-item photo received', detail: 'The seller submits the exact-item photo before collection.', icon: PackageCheck, complete: ['PHOTO_PROOF_RECEIVED', 'OUT_FOR_DELIVERY', 'ACCEPTED', 'SELLER_PAID'].includes(order.status) },
+                  { title: 'Out for delivery', detail: 'Open the box at your door before accepting.', icon: Truck, complete: ['OUT_FOR_DELIVERY', 'ACCEPTED', 'SELLER_PAID'].includes(order.status) },
                 ].map(({ title, detail, icon: Icon, complete }, index) => (
                   <li key={title} className="relative flex gap-4">
                     {index < 3 && <span className={`absolute left-[17px] top-9 h-8 w-px ${complete ? 'bg-green-200' : 'bg-slate-200'}`} />}
@@ -152,7 +152,7 @@ const OrderConfirmation = () => {
               </p>
               <p className="mt-3 flex justify-between text-sm text-slate-500">
                 <span>Payment status</span>
-                <strong className="text-green-700">{order.status || 'PAID'}</strong>
+                <strong className="text-green-700">{order.status || 'PENDING_PAYMENT'}</strong>
               </p>
               <p className="mt-3 flex justify-between text-sm text-slate-500">
                 <span>Subtotal</span>

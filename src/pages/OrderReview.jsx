@@ -1,9 +1,9 @@
 // src/pages/OrderReview.jsx
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, Camera, CheckCircle, Clock3, Eye, Flag, MessageCircle, Package, ShieldCheck, Video } from 'lucide-react';
+import { ArrowLeft, Camera, CheckCircle, Clock3, Eye, Flag, MessageCircle, Package, ShieldCheck } from 'lucide-react';
 import ProductArt from '../components/ui/ProductArt';
-import { approveOrderPacking, createDispute, getMyOrders } from '../api/auth';
+import { createDispute, getMyOrders } from '../api/auth';
 
 const checklistItems = [
   'Correct product and model',
@@ -49,10 +49,7 @@ const OrderReview = () => {
     imageUrl: firstItem.imageUrl || '',
   };
 
-  const packingVideoUrl =
-    order?.packingVideoUrl ||
-    firstItem?.videoUrl ||
-    (order?.id && typeof window !== 'undefined' ? localStorage.getItem(`ts_packing_video_${order.id}`) : '');
+  const photoProofUrl = order?.photoProofUrl || '';
 
   const rawVendorName = firstItem.vendorName || 'Verified KuroMart Vendor';
   const cleanVendorName = rawVendorName.includes('@') ? rawVendorName.split('@')[0] : rawVendorName;
@@ -61,20 +58,6 @@ const OrderReview = () => {
 
   const toggleCheck = (item) =>
     setChecked((current) => (current.includes(item) ? current.filter((entry) => entry !== item) : [...current, item]));
-
-  const handleApprove = async () => {
-    if (!order?.id) return;
-    setSubmitting(true);
-    try {
-      const updated = await approveOrderPacking(order.id);
-      setOrder(updated);
-      setStatus('Packing proof approved in database. Your order has been marked as SHIPPED.');
-    } catch (error) {
-      setStatus(error.message || 'Unable to approve packing right now.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const submitReport = async (event) => {
     event.preventDefault();
@@ -101,7 +84,7 @@ const OrderReview = () => {
     return (
       <main className="min-h-[70vh] bg-[#f6f8fc] px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-slate-900">No order selected for review</h1>
-        <p className="mt-2 text-sm text-slate-500">Place an order first to review its packing proof.</p>
+        <p className="mt-2 text-sm text-slate-500">Place an order first to review its exact-item photo proof.</p>
         <Link to="/marketplace" className="mt-5 inline-flex rounded-lg bg-green-700 px-5 py-3 font-semibold text-white">
           Browse marketplace
         </Link>
@@ -117,13 +100,13 @@ const OrderReview = () => {
         </Link>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Review your packing proof</h1>
+            <h1 className="text-3xl font-bold text-slate-900">Review your exact-item photo proof</h1>
             <p className="mt-2 text-sm text-slate-500">
               Order <strong className="text-green-700">#{order.id}</strong> has been packed and is ready for your review.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-green-100 px-3 py-2 text-xs font-bold text-green-800">
-            <CheckCircle className="h-4 w-4" /> {order.packingApproved ? 'Approved & Shipped' : 'Awaiting your approval'}
+            <CheckCircle className="h-4 w-4" /> {order.status === 'SELLER_PAID' ? 'Accepted & seller paid' : 'Awaiting door inspection'}
             <span className="ml-2 hidden items-center gap-1 text-slate-500 sm:inline-flex">
               <Clock3 className="h-3.5 w-3.5" /> Status: {order.status}
             </span>
@@ -141,14 +124,10 @@ const OrderReview = () => {
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
                 <div className="flex items-center gap-3">
-                  {packingVideoUrl ? (
-                    <Video className="h-5 w-5 text-green-700" />
-                  ) : (
-                    <Camera className="h-5 w-5 text-green-700" />
-                  )}
+                  <Camera className="h-5 w-5 text-green-700" />
                   <div>
                     <p className="text-sm font-bold text-slate-900">
-                      {packingVideoUrl ? 'Live vendor packing video proof' : 'High-res photo proof'}
+                      Exact-item photo proof
                     </p>
                     <p className="text-xs text-slate-500">
                       Recorded {order.createdAt ? new Date(order.createdAt).toLocaleString() : 'Live'}
@@ -156,14 +135,14 @@ const OrderReview = () => {
                   </div>
                 </div>
                 <span className="rounded-lg bg-green-100 px-3 py-2 text-xs font-bold text-green-800">
-                  {packingVideoUrl ? 'Verified Video' : 'Photo · Video'}
+                  Verified photo
                 </span>
               </div>
               <div className="relative bg-slate-950">
-                {packingVideoUrl ? (
-                  <video
-                    src={packingVideoUrl}
-                    controls
+                {photoProofUrl ? (
+                  <img
+                    src={photoProofUrl}
+                    alt="Exact item photo proof"
                     className="aspect-[16/9] w-full object-contain"
                   />
                 ) : (
@@ -172,7 +151,7 @@ const OrderReview = () => {
                 <span className="absolute left-4 top-4 rounded-full bg-green-700 px-3 py-1 text-[10px] font-bold uppercase text-white">
                   Verified packing
                 </span>
-                {!packingVideoUrl && (
+                {!photoProofUrl && (
                   <button type="button" className="absolute bottom-4 right-4 rounded-lg bg-white p-3 text-slate-700 shadow" aria-label="View packing photo">
                     <Eye className="h-5 w-5" />
                   </button>
@@ -199,7 +178,7 @@ const OrderReview = () => {
               <div>
                 <h2 className="font-bold text-teal-900">Proof-to-door integrity policy</h2>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                  If the item delivered does not match the verified packing proof, buyer protection remains in place while we investigate.
+                  If the item delivered does not match the exact-item photo, buyer protection remains in place while we investigate.
                 </p>
               </div>
             </div>
@@ -209,16 +188,11 @@ const OrderReview = () => {
             <section className="rounded-2xl border-t-4 border-green-700 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold text-slate-900">Approve order</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                Confirm that the packing evidence matches what you ordered. Approval releases the order for shipment.
+                Inspect the box at your door. Accept only when the exact item matches the photo proof.
               </p>
-              <button
-                type="button"
-                disabled={!allChecked || submitting || order.packingApproved}
-                onClick={handleApprove}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-3 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:bg-slate-300"
-              >
-                <CheckCircle className="h-4 w-4" /> {order.packingApproved ? 'Already Approved' : 'Looks good, ship it'}
-              </button>
+              <p className="mt-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">
+                Open the box at your door. Accept only after inspecting the exact item.
+              </p>
               <button
                 type="button"
                 onClick={() => setReporting((value) => !value)}
@@ -226,7 +200,7 @@ const OrderReview = () => {
               >
                 <Flag className="h-4 w-4" /> Report a problem
               </button>
-              {!allChecked && !order.packingApproved && (
+              {!allChecked && (
                 <p className="mt-2 text-center text-xs text-slate-400">Complete the checklist before approving.</p>
               )}
               {reporting && (

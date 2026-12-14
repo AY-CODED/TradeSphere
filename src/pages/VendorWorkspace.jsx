@@ -1,4 +1,4 @@
-// src/pages/VendorWorkspace.jsx (With Custom-Designed Category & Bank Dropdowns, 85%/15% Commission Split, Auto-Resolve NUBAN, Product Video & Order Packing Video Upload)
+// src/pages/VendorWorkspace.jsx
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -36,16 +36,17 @@ import LogoutButton from '../components/auth/LogoutButton';
 import { useAuth } from '../hooks/useAuth';
 import {
   createProduct,
+  createSellerOnboarding,
   deleteProduct as deleteProductApi,
   getNotifications,
+  getSellerConnectStatus,
   getVendorOrders,
   getVendorPayments,
   getVendorProducts,
   markAllNotificationsRead,
   markNotificationRead,
-  resolveAccountNumber,
+  markPhotoProofReceived,
   updateProduct as updateProductApi,
-  withdrawVendorFunds,
 } from '../api/auth';
 import { uploadImageToCloudinary, uploadVideoToCloudinary } from '../utils/cloudinary';
 import { formatPrice } from '../utils/formatPrice';
@@ -65,20 +66,9 @@ const PRODUCT_CATEGORIES = [
   'Other / General',
 ];
 
-const CANADIAN_BANKS = [
-  { name: 'Royal Bank of Canada', code: '003' },
-  { name: 'Toronto-Dominion Bank', code: '004' },
-  { name: 'Bank of Montreal', code: '001' },
-  { name: 'Canadian Imperial Bank of Commerce', code: '010' },
-  { name: 'Scotiabank', code: '002' },
-  { name: 'National Bank of Canada', code: '006' },
-  { name: 'Desjardins', code: '815' },
-  { name: 'ATB Financial', code: '219' },
-];
-
 const navigation = [
   { label: 'Overview', icon: LayoutDashboard, description: 'Your business at a glance' },
-  { label: 'Orders', icon: ShoppingBag, description: 'Manage incoming orders and upload packing video proofs' },
+  { label: 'Orders', icon: ShoppingBag, description: 'Manage incoming orders and upload exact-item photo proof' },
   { label: 'Products', icon: Package, description: 'Manage your product catalogue' },
   { label: 'Inventory', icon: Boxes, description: 'Keep stock up to date' },
   { label: 'Analytics', icon: BarChart3, description: 'Understand your performance' },
@@ -142,13 +132,6 @@ const initialProductForm = {
   videoUrl: '',
 };
 
-const initialWithdrawForm = {
-  bankCode: '058',
-  bankName: 'Guaranty Trust Bank (GTBank)',
-  accountNumber: '',
-  accountName: '',
-};
-
 const VendorWorkspace = () => {
   const [activeSection, setActiveSection] = useState('Overview');
   const [productFormOpen, setProductFormOpen] = useState(false);
@@ -164,8 +147,6 @@ const VendorWorkspace = () => {
   // Custom Dropdown States & Refs
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const categoryDropdownRef = useRef(null);
-  const [bankDropdownOpen, setBankDropdownOpen] = useState(false);
-  const bankDropdownRef = useRef(null);
 
   const [vendorActivity, setVendorActivity] = useState([]);
   const [formValues, setFormValues] = useState(initialProductForm);
@@ -188,12 +169,13 @@ const VendorWorkspace = () => {
   const [isUploadingPackingProof, setIsUploadingPackingProof] = useState(false);
   const [packingProofError, setPackingProofError] = useState('');
 
-  // Withdrawal Modal State
-  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
-  const [withdrawForm, setWithdrawForm] = useState(initialWithdrawForm);
-  const [isWithdrawing, setIsWithdrawing] = useState(false);
-  const [isResolvingAccount, setIsResolvingAccount] = useState(false);
-  const [withdrawError, setWithdrawError] = useState('');
+  const [connectStatus, setConnectStatus] = useState({
+    status: 'NOT_STARTED',
+    chargesEnabled: false,
+    payoutsEnabled: false,
+    detailsSubmitted: false,
+  });
+  const [connectingPayouts, setConnectingPayouts] = useState(false);
 
   const { user } = useAuth();
   const vendorId = user?.id;
@@ -241,15 +223,19 @@ const VendorWorkspace = () => {
   }, [vendorId, refreshKey]);
 
   useEffect(() => {
+    if (!vendorId) return;
+    getSellerConnectStatus()
+      .then((status) => setConnectStatus(status || { status: 'NOT_STARTED' }))
+      .catch(() => setConnectStatus({ status: 'NOT_STARTED' }));
+  }, [vendorId]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (notifRef.current && !notifRef.current.contains(event.target)) {
         setNotifOpen(false);
       }
       if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target)) {
         setCategoryDropdownOpen(false);
-      }
-      if (bankDropdownRef.current && !bankDropdownRef.current.contains(event.target)) {
-        setBankDropdownOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -294,31 +280,18 @@ const VendorWorkspace = () => {
   const heldBalance = useMemo(
     () =>
       payments
-        .filter((p) => p.status === 'ESCROW_HELD')
+        .filter((p) => p.status === 'PAID_HELD')
         .reduce((sum, p) => sum + Number(p.amount || 0), 0),
     [payments]
   );
 
-  const releasedBalance = useMemo(
+  const sellerPaidBalance = useMemo(
     () =>
       payments
-        .filter((p) => p.status === 'RELEASED')
+        .filter((p) => p.status === 'SELLER_PAID')
         .reduce((sum, p) => sum + Number(p.amount || 0), 0),
     [payments]
   );
-
-  const withdrawnGrossBalance = useMemo(
-    () =>
-      payments
-        .filter((p) => p.status === 'WITHDRAWN')
-        .reduce((sum, p) => sum + Number(p.amount || 0), 0),
-    [payments]
-  );
-
-  // 85% / 15% split calculations for vendor transparency
-  const vendorNetAvailable = useMemo(() => Math.round(releasedBalance * 0.85 * 100) / 100, [releasedBalance]);
-  const platformFeeOnAvailable = useMemo(() => Math.round(releasedBalance * 0.15 * 100) / 100, [releasedBalance]);
-  const withdrawnNetBalance = useMemo(() => Math.round(withdrawnGrossBalance * 0.85 * 100) / 100, [withdrawnGrossBalance]);
 
   const totalUnitsInStock = useMemo(
     () => products.reduce((sum, p) => sum + Number(p.stock || 0), 0),
@@ -335,7 +308,7 @@ const VendorWorkspace = () => {
     {
       label: 'Orders to fulfil',
       icon: ShoppingBag,
-      value: String(orders.filter((o) => o.status === 'PENDING' || o.status === 'PAID').length),
+      value: String(orders.filter((o) => ['PAID_HELD', 'PHOTO_PROOF_RECEIVED', 'OUT_FOR_DELIVERY'].includes(o.status)).length),
       subtext: 'Awaiting shipment',
     },
     {
@@ -345,12 +318,27 @@ const VendorWorkspace = () => {
       subtext: `${totalUnitsInStock} total unit(s) in stock`,
     },
     {
-      label: 'Held balance',
+      label: 'Buyer protected balance',
       icon: ShieldCheck,
       value: formatPrice(heldBalance),
-      subtext: `Net Available (85%): ${formatPrice(vendorNetAvailable)}`,
+      subtext: 'Seller paid only on acceptance',
     },
   ];
+
+  const handleConnectPayouts = async () => {
+    setConnectingPayouts(true);
+    setDataError('');
+    try {
+      const response = await createSellerOnboarding();
+      if (!response?.url || !response.url.startsWith('https://')) {
+        throw new Error('Stripe did not return a valid onboarding URL.');
+      }
+      window.location.assign(response.url);
+    } catch (error) {
+      setDataError(error instanceof Error ? error.message : 'Unable to start Stripe onboarding.');
+      setConnectingPayouts(false);
+    }
+  };
 
   const handleMarkNotificationRead = async (notif) => {
     if (!notif.read) {
@@ -562,16 +550,16 @@ const VendorWorkspace = () => {
   const openPackingModal = (order) => {
     setPackingProofError('');
     setPackingVideoFile(null);
-    setPackingVideoPreview(order.packingVideoUrl || '');
-    setPackingVideoUrl(order.packingVideoUrl || '');
+    setPackingVideoPreview(order.photoProofUrl || '');
+    setPackingVideoUrl(order.photoProofUrl || '');
     setPackingModalOrder(order);
   };
 
   const handlePackingVideoSelection = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('video/')) {
-      setPackingProofError('Please select a valid video file (MP4, MOV, WebM).');
+    if (!file.type.startsWith('image/')) {
+      setPackingProofError('Please select a valid photo file.');
       event.target.value = '';
       return;
     }
@@ -598,148 +586,34 @@ const VendorWorkspace = () => {
     setPackingProofError('');
     try {
       const uploadedUrl = packingVideoFile
-        ? await uploadVideoToCloudinary(packingVideoFile)
+        ? await uploadImageToCloudinary(packingVideoFile)
         : packingVideoUrl.trim();
 
-      try {
-        localStorage.setItem(`ts_packing_video_${packingModalOrder.id}`, uploadedUrl);
-      } catch {
-        // ignore storage quota errors
-      }
+      await markPhotoProofReceived(packingModalOrder.id, uploadedUrl);
 
       setOrders((prev) =>
         prev.map((o) =>
           o.id === packingModalOrder.id
-            ? { ...o, packingVideoUrl: uploadedUrl, status: o.status === 'PENDING' ? 'PACKED' : o.status }
+            ? { ...o, photoProofUrl: uploadedUrl, status: 'PHOTO_PROOF_RECEIVED' }
             : o
         )
       );
 
-      setProductSuccess(`Packing video proof uploaded for Order #${String(packingModalOrder.id).slice(-6).toUpperCase()}.`);
+      setProductSuccess(`Exact-item photo proof submitted for Order #${String(packingModalOrder.id).slice(-6).toUpperCase()}.`);
       setVendorActivity((current) => [
         {
           id: `PACKING-VIDEO-${Date.now()}`,
-          action: 'Uploaded order packing video proof',
-          detail: `Attached live Cloudinary video verification for Order #${packingModalOrder.id}.`,
+          action: 'Uploaded exact-item photo proof',
+          detail: `Attached photo proof for Order #${packingModalOrder.id}.`,
           time: new Date().toLocaleString(),
         },
         ...current,
       ]);
       setPackingModalOrder(null);
     } catch (error) {
-      setPackingProofError(error instanceof Error ? error.message : 'Unable to upload packing video.');
+      setPackingProofError(error instanceof Error ? error.message : 'Unable to upload photo proof.');
     } finally {
       setIsUploadingPackingProof(false);
-    }
-  };
-
-  const openWithdrawModal = () => {
-    setWithdrawError('');
-    setBankDropdownOpen(false);
-    setWithdrawForm({
-      bankCode: CANADIAN_BANKS[0].code,
-      bankName: CANADIAN_BANKS[0].name,
-      accountNumber: '',
-      accountName: '',
-    });
-    setWithdrawModalOpen(true);
-  };
-
-  const handleBankSelect = async (selectedBank) => {
-    const selectedCode = selectedBank.code;
-    const currentAccNum = withdrawForm.accountNumber;
-
-    setWithdrawForm((prev) => ({
-      ...prev,
-      bankCode: selectedCode,
-      bankName: selectedBank.name,
-      accountName: '',
-    }));
-    setBankDropdownOpen(false);
-
-    if (currentAccNum.length === 10 && selectedCode) {
-      setIsResolvingAccount(true);
-      setWithdrawError('');
-      try {
-        const res = await resolveAccountNumber(currentAccNum, selectedCode);
-        const resolvedName = res?.data?.account_name;
-        if (resolvedName) {
-          setWithdrawForm((prev) => ({ ...prev, accountName: resolvedName }));
-        } else {
-          setWithdrawError('Could not verify account number for this bank.');
-        }
-      } catch {
-        setWithdrawError('Account resolution failed. Please check the account number and bank.');
-      } finally {
-        setIsResolvingAccount(false);
-      }
-    }
-  };
-
-  const handleAccountNumberChange = async (event) => {
-    const accNum = event.target.value.replace(/\D/g, '').slice(0, 10);
-    setWithdrawForm((prev) => ({ ...prev, accountNumber: accNum, accountName: accNum.length < 10 ? '' : prev.accountName }));
-
-    if (accNum.length === 10 && withdrawForm.bankCode) {
-      setIsResolvingAccount(true);
-      setWithdrawError('');
-      try {
-        const res = await resolveAccountNumber(accNum, withdrawForm.bankCode);
-        const resolvedName = res?.data?.account_name;
-        if (resolvedName) {
-          setWithdrawForm((prev) => ({ ...prev, accountName: resolvedName }));
-        } else {
-          setWithdrawError('Could not verify account number automatically.');
-        }
-      } catch {
-        setWithdrawError('Account resolution failed. Please check the account number and bank.');
-      } finally {
-        setIsResolvingAccount(false);
-      }
-    }
-  };
-
-  const handleWithdrawSubmit = async (event) => {
-    event.preventDefault();
-    if (!vendorId) return;
-
-    if (withdrawForm.accountNumber.trim().length !== 10) {
-      setWithdrawError('Please enter a valid 10-digit NUBAN bank account number.');
-      return;
-    }
-
-    setIsWithdrawing(true);
-    setWithdrawError('');
-    try {
-      const result = await withdrawVendorFunds({
-        vendorId,
-        bankCode: withdrawForm.bankCode,
-        bankName: withdrawForm.bankName.trim(),
-        accountNumber: withdrawForm.accountNumber.trim(),
-        accountName: withdrawForm.accountName.trim(),
-      });
-
-      setPayments((prev) =>
-        prev.map((p) => (p.status === 'RELEASED' ? { ...p, status: 'WITHDRAWN' } : p))
-      );
-      setProductSuccess(
-        result?.message ||
-          `85% net payout (${formatPrice(vendorNetAvailable)}) processed to ${withdrawForm.bankName}.`
-      );
-      setVendorActivity((current) => [
-        {
-          id: `WITHDRAW-${Date.now()}`,
-          action: 'Withdrew released payouts (85% Net)',
-          detail: `Transferred ${formatPrice(vendorNetAvailable)} to ${withdrawForm.bankName} (${withdrawForm.accountNumber}). 15% platform fee retained.`,
-          time: new Date().toLocaleString(),
-        },
-        ...current,
-      ]);
-      setWithdrawModalOpen(false);
-    } catch (error) {
-      setWithdrawError(error instanceof Error ? error.message : 'Unable to process withdrawal.');
-    } finally {
-      setIsWithdrawing(false);
     }
   };
 
@@ -931,12 +805,14 @@ const VendorWorkspace = () => {
               {activeSection === 'Payouts' && (
                 <button
                   type="button"
-                  disabled={releasedBalance <= 0}
-                  onClick={openWithdrawModal}
+                  disabled={connectingPayouts || connectStatus.status === 'COMPLETE'}
+                  onClick={handleConnectPayouts}
                   className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Landmark aria-hidden="true" className="h-4 w-4" />
-                  Withdraw available funds
+                  {connectStatus.status === 'COMPLETE'
+                    ? 'Stripe payouts connected'
+                    : 'Connect payouts with Stripe'}
                 </button>
               )}
             </div>
@@ -1172,94 +1048,83 @@ const VendorWorkspace = () => {
                 </table>
               </div>
             </section>
-          ) : activeSection === 'Payouts' && payments.length > 0 ? (
+          ) : activeSection === 'Payouts' ? (
             <section className="mt-7 space-y-5">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <article className="rounded-xl border border-slate-200 bg-white p-5">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Available to Withdraw (85% Net)</p>
+              <article className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Stripe Connect payouts</p>
+                    <h2 className="mt-2 text-xl font-bold text-slate-900">
+                      {connectStatus.status === 'COMPLETE'
+                        ? 'Payouts complete'
+                        : connectStatus.status === 'PENDING'
+                          ? 'Onboarding pending'
+                          : 'Not started'}
+                    </h2>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Seller paid only on acceptance. A refused order refunds the buyer in full.
+                    </p>
                   </div>
-                  <p className="mt-2 text-3xl font-bold text-emerald-700">
-                    {formatPrice(vendorNetAvailable)}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Gross Released: {formatPrice(releasedBalance)} (15% platform fee applied)
-                  </p>
                   <button
                     type="button"
-                    disabled={releasedBalance <= 0}
-                    onClick={openWithdrawModal}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={connectingPayouts || connectStatus.status === 'COMPLETE'}
+                    onClick={handleConnectPayouts}
+                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
                   >
-                    <Landmark className="h-3.5 w-3.5" />
-                    Withdraw 85% to bank
+                    <Landmark className="h-4 w-4" />
+                    {connectStatus.status === 'COMPLETE'
+                      ? 'Stripe payouts connected'
+                      : connectingPayouts
+                        ? 'Opening Stripe…'
+                        : 'Connect payouts with Stripe'}
                   </button>
+                </div>
+              </article>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <article className="rounded-xl border border-slate-200 bg-white p-5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Buyer protected balance</p>
+                  <p className="mt-2 text-3xl font-bold text-amber-600">{formatPrice(heldBalance)}</p>
+                  <p className="mt-1 text-xs text-slate-500">Seller paid only on acceptance</p>
                 </article>
                 <article className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending payment</p>
-                  <p className="mt-2 text-3xl font-bold text-amber-600">
-                    {formatPrice(heldBalance)}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">Protected until buyer approves packing proof</p>
-                </article>
-                <article className="rounded-xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Withdrawn (85% Net)</p>
-                  <p className="mt-2 text-3xl font-bold text-slate-900">
-                    {formatPrice(withdrawnNetBalance)}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">Successfully paid out to your bank account</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Seller paid</p>
+                  <p className="mt-2 text-3xl font-bold text-emerald-700">{formatPrice(sellerPaidBalance)}</p>
+                  <p className="mt-1 text-xs text-slate-500">Transferred after buyer acceptance</p>
                 </article>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
-                <h2 className="text-base font-bold text-slate-900">Payment Ledger</h2>
-                <div className="mt-4 divide-y divide-slate-100">
-                  {payments.map((payment) => {
-                    const gross = Number(payment.amount || 0);
-                    const netVendor = Math.round(gross * 0.85 * 100) / 100;
-                    const safeBuyer = payment.buyerName && payment.buyerName.includes('@')
-                      ? payment.buyerName.split('@')[0]
-                      : (payment.buyerName || 'Verified Buyer');
-                    return (
+              {payments.length > 0 && (
+                <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                  <h2 className="text-base font-bold text-slate-900">Payment ledger</h2>
+                  <div className="mt-4 divide-y divide-slate-100">
+                    {payments.map((payment) => (
                       <div key={payment.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
                         <div>
-                          <p className="font-bold text-slate-900">{payment.transactionReference || `PAY-${payment.id.slice(-6)}`}</p>
+                          <p className="font-bold text-slate-900">
+                            {payment.transactionReference || `PAY-${payment.id.slice(-6)}`}
+                          </p>
                           <p className="mt-0.5 text-xs text-slate-500">
-                            Order #{String(payment.orderId).slice(-6).toUpperCase()} · Buyer: {safeBuyer}
+                            Order #{String(payment.orderId).slice(-6).toUpperCase()}
                           </p>
                         </div>
-                        <div className="flex items-center gap-4">
-                          <span className={`rounded-full px-3 py-1 text-xs font-bold ${
-                            payment.status === 'WITHDRAWN'
-                              ? 'bg-slate-100 text-slate-700'
-                              : payment.status === 'RELEASED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}>
+                        <div className="text-right">
+                          <p className="font-bold text-slate-900">{formatPrice(Number(payment.amount || 0))}</p>
+                          <span className="mt-1 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">
                             {payment.status}
                           </span>
-                          <div className="text-right">
-                            <p className="font-bold text-slate-900">
-                              {formatPrice(gross)}
-                            </p>
-                            <p className="text-[11px] font-medium text-emerald-700">
-                              Net (85%): {formatPrice(netVendor)}
-                            </p>
-                          </div>
                         </div>
                       </div>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </section>
           ) : activeSection === 'Orders' && orders.length > 0 ? (
             <section className="mt-7 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
               <div className="divide-y divide-slate-100">
                 {orders.map((order) => {
-                  const savedPackingVideo =
-                    order.packingVideoUrl ||
-                    (typeof window !== 'undefined' ? localStorage.getItem(`ts_packing_video_${order.id}`) : null);
+                  const savedPackingVideo = order.photoProofUrl || null;
 
                   return (
                     <div key={order.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
@@ -1276,21 +1141,21 @@ const VendorWorkspace = () => {
                             className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
                           >
                             <Video className="h-3.5 w-3.5" />
-                            View uploaded packing video proof
+                            View uploaded exact-item photo
                           </a>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => openPackingModal({ ...order, packingVideoUrl: savedPackingVideo || '' })}
+                          onClick={() => openPackingModal({ ...order, photoProofUrl: savedPackingVideo || '' })}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-bold text-emerald-900 transition hover:bg-emerald-100"
                         >
                           <Film className="h-3.5 w-3.5" />
-                          {savedPackingVideo ? 'Update Packing Video' : 'Upload Packing Video'}
+                          {savedPackingVideo ? 'Update Photo Proof' : 'Upload Photo Proof'}
                         </button>
                         <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                          {order.status || 'PAID'}
+                          {order.status || 'PENDING_PAYMENT'}
                         </span>
                         <p className="font-bold text-slate-900">
                           {formatPrice(Number(order.totalAmount || 0))}
@@ -1596,17 +1461,17 @@ const VendorWorkspace = () => {
           <section role="dialog" aria-modal="true" aria-labelledby="packing-modal-title" className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Order Packing Proof</p>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Exact-item photo proof</p>
                 <h2 id="packing-modal-title" className="mt-1 text-xl font-bold text-slate-900">
-                  Upload Order Packing Video
+                  Upload order photo proof
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Record and upload a video showing the item condition and packaging for Order #{String(packingModalOrder.id).slice(-6).toUpperCase()}.
+                  Upload a photo showing the exact item and packaging for Order #{String(packingModalOrder.id).slice(-6).toUpperCase()}.
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Close packing video modal"
+                aria-label="Close photo proof modal"
                 onClick={() => setPackingModalOrder(null)}
                 className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
               >
@@ -1617,7 +1482,7 @@ const VendorWorkspace = () => {
             <form onSubmit={handlePackingProofSubmit} className="mt-5 space-y-4">
               {packingVideoPreview ? (
                 <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-950">
-                  <video src={packingVideoPreview} controls className="h-52 w-full object-contain" />
+                  <img src={packingVideoPreview} alt="Exact item photo proof" className="h-52 w-full object-contain" />
                   <button
                     type="button"
                     onClick={() => {
@@ -1627,20 +1492,20 @@ const VendorWorkspace = () => {
                     }}
                     className="absolute right-3 top-3 rounded-lg bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-900"
                   >
-                    Replace video
+                    Replace photo
                   </button>
                 </div>
               ) : (
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-4 py-7 text-center transition hover:border-emerald-700 hover:bg-emerald-50/30">
-                  <Video className="h-8 w-8 text-emerald-800" />
-                  <span className="mt-2 text-xs font-bold text-slate-700">Click to record or select packing video</span>
-                  <span className="mt-0.5 text-[11px] text-slate-500">MP4, MOV, WEBM up to 50MB</span>
-                  <input type="file" accept="video/*" capture="environment" onChange={handlePackingVideoSelection} className="hidden" />
+                  <ImagePlus className="h-8 w-8 text-emerald-800" />
+                  <span className="mt-2 text-xs font-bold text-slate-700">Select an exact-item photo</span>
+                  <span className="mt-0.5 text-[11px] text-slate-500">JPG, PNG or WEBP up to 50MB</span>
+                  <input type="file" accept="image/*" capture="environment" onChange={handlePackingVideoSelection} className="hidden" />
                 </label>
               )}
 
               <label className="block text-xs font-semibold text-slate-700">
-                Or paste a direct video URL
+                Or paste a direct photo URL
                 <input
                   type="url"
                   value={packingVideoUrl}
@@ -1672,7 +1537,7 @@ const VendorWorkspace = () => {
                   disabled={isUploadingPackingProof}
                   className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:opacity-60"
                 >
-                  {isUploadingPackingProof ? 'Uploading video…' : 'Save packing video'}
+                  {isUploadingPackingProof ? 'Uploading photo…' : 'Save photo proof'}
                 </button>
               </div>
             </form>
@@ -1680,161 +1545,6 @@ const VendorWorkspace = () => {
         </div>
       )}
 
-      {withdrawModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setWithdrawModalOpen(false);
-          }}
-        >
-          <section role="dialog" aria-modal="true" aria-labelledby="withdraw-modal-title" className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-800">Vendor Payout (85% / 15% Split)</p>
-                <h2 id="withdraw-modal-title" className="mt-1 text-xl font-bold text-slate-900">
-                  Withdraw Released Funds
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Transfer your 85% net share directly to your Canadian bank account.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close withdrawal modal"
-                onClick={() => setWithdrawModalOpen(false)}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs space-y-1.5">
-              <div className="flex justify-between text-slate-600">
-                <span>Gross Released Balance (100%):</span>
-                <span className="font-semibold text-slate-800">
-                  {formatPrice(releasedBalance)}
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Platform Fee (15%):</span>
-                <span className="font-semibold text-rose-600">
-                  -{formatPrice(platformFeeOnAvailable)}
-                </span>
-              </div>
-              <div className="flex justify-between border-t border-emerald-200 pt-1.5 text-sm font-bold text-emerald-900">
-                <span>Net Payout to Bank (85%):</span>
-                <span>{formatPrice(vendorNetAvailable)}</span>
-              </div>
-            </div>
-
-            <form onSubmit={handleWithdrawSubmit} className="mt-5 space-y-4">
-              {/* Custom-Designed Bank Dropdown */}
-              <div ref={bankDropdownRef} className="relative">
-                <span className="block text-sm font-semibold text-slate-700">Select Canadian Bank</span>
-                <button
-                  type="button"
-                  aria-haspopup="listbox"
-                  aria-expanded={bankDropdownOpen}
-                  onClick={() => setBankDropdownOpen((prev) => !prev)}
-                  className={`mt-1.5 flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 text-left text-sm font-medium transition-all ${
-                    bankDropdownOpen
-                      ? 'border-emerald-700 ring-4 ring-emerald-700/10'
-                      : 'border-slate-300 hover:border-emerald-600/60'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5 truncate text-slate-800">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-emerald-50 text-emerald-800">
-                      <Landmark className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="truncate">{withdrawForm.bankName || 'Select a bank'}</span>
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
-                      bankDropdownOpen ? 'rotate-180 text-emerald-700' : ''
-                    }`}
-                  />
-                </button>
-
-                {bankDropdownOpen && (
-                  <div
-                    role="listbox"
-                    className="absolute left-0 right-0 z-50 mt-2 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-900/5"
-                  >
-                    {CANADIAN_BANKS.map((bank) => {
-                      const isSelected = withdrawForm.bankCode === bank.code;
-                      return (
-                        <button
-                          key={bank.code}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          onClick={() => handleBankSelect(bank)}
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
-                            isSelected
-                              ? 'bg-emerald-800 text-white shadow-sm'
-                              : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-900'
-                          }`}
-                        >
-                          <span className="truncate">{bank.name}</span>
-                          {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <label className="block text-sm font-semibold text-slate-700">
-                Account number (10 digits)
-                <input
-                  required
-                  maxLength={10}
-                  value={withdrawForm.accountNumber}
-                  onChange={handleAccountNumberChange}
-                  placeholder="0123456789"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 px-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10"
-                />
-              </label>
-
-              <label className="block text-sm font-semibold text-slate-700">
-                Account holder name {isResolvingAccount && <span className="text-xs font-normal text-emerald-700">(Resolving...)</span>}
-                <input
-                  required
-                  readOnly
-                  value={withdrawForm.accountName}
-                  placeholder="Enter your bank account number"
-                  className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-900 outline-none"
-                />
-              </label>
-
-              {withdrawError && (
-                <p role="alert" className="text-sm font-medium text-rose-700">
-                  {withdrawError}
-                </p>
-              )}
-
-              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setWithdrawModalOpen(false)}
-                  className="h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isWithdrawing || !withdrawForm.accountName}
-                  className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:opacity-60"
-                >
-                  {isWithdrawing
-                    ? 'Processing payout…'
-                    : `Withdraw ${formatPrice(vendorNetAvailable)}`}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
     </div>
   );
 };

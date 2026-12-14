@@ -403,7 +403,7 @@ const Account = () => {
                               </p>
                             </div>
                             <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
-                              {order.status || 'PAID'}
+                              {order.status || 'PENDING_PAYMENT'}
                             </span>
                           </div>
                           <p className="mt-4 text-sm font-semibold text-slate-800">Order total: {formatPrice(Number(order.totalAmount || 0))}</p>

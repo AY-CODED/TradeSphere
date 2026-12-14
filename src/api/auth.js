@@ -116,27 +116,14 @@ export const getMyOrders = () => request('/orders/me');
 
 export const getOrderById = (orderId) => request(`/orders/${orderId}`);
 
-export const approveOrderPacking = (orderId) => request(`/orders/${orderId}/approve-packing`, {
-  method: 'POST',
-});
-
 export const getBuyerOrders = (buyerId) => request(`/orders/buyer/${buyerId}`);
 
 export const getVendorOrders = (vendorId) => request(`/orders/vendor/${vendorId}`);
 
-// --- Payments & NUBAN Resolution API ---
-export const initializePayment = (paymentData) => request('/payments/initialize', {
+// --- Stripe Payments API ---
+export const createCheckoutSession = (orderData) => request('/payments/checkout-session', {
   method: 'POST',
-  body: paymentData,
-});
-
-export const verifyPayment = (reference) => request(`/payments/verify/${reference}`);
-
-export const resolveAccountNumber = (accountNumber, bankCode) => request(`/payments/resolve-account?accountNumber=${accountNumber}&bankCode=${bankCode}`);
-
-export const recordPayment = (paymentData) => request('/payments/record', {
-  method: 'POST',
-  body: paymentData,
+  body: orderData,
 });
 
 export const getMyPayments = () => request('/payments/me');
@@ -145,13 +132,33 @@ export const getVendorPayments = (vendorId) => request(`/payments/vendor/${vendo
 
 export const getPaymentByOrder = (orderId) => request(`/payments/order/${orderId}`);
 
-export const releaseOrderPayment = (orderId) => request(`/payments/order/${orderId}/release`, {
+// --- Stripe Connect API ---
+export const createSellerOnboarding = () => request('/sellers/connect/onboard', {
   method: 'POST',
 });
 
-export const withdrawVendorFunds = (withdrawalData) => request('/payments/withdraw', {
+export const getSellerConnectStatus = () => request('/sellers/connect/status');
+
+// --- Order status & delivery actions ---
+export const getOrderStatus = (orderId) => request(`/orders/${orderId}/status`);
+
+export const getOrders = () => request('/orders');
+
+export const markPhotoProofReceived = (orderId, photoUrl) => request(`/orders/${orderId}/photo-proof`, {
   method: 'POST',
-  body: withdrawalData,
+  body: { photoUrl },
+});
+
+export const markOutForDelivery = (orderId) => request(`/orders/${orderId}/out-for-delivery`, {
+  method: 'POST',
+});
+
+export const acceptOrder = (orderId) => request(`/orders/${orderId}/accept`, {
+  method: 'POST',
+});
+
+export const refuseOrder = (orderId) => request(`/orders/${orderId}/refuse`, {
+  method: 'POST',
 });
 
 // --- Business Verification (KYC) API ---
